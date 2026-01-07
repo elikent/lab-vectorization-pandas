@@ -1,0 +1,29 @@
+n = 300_000
+# create a generator object
+rng = np.random.default_rng(0)
+df = pd.DataFrame({
+    'score1': rng.integers(0, 101, size=n, dtype=np.int16),
+    'score2': rng.integers(0, 101, size=n, dtype=np.int16),
+})
+
+def vectorized_best(df):
+    # create a df with the better score between score1 and score2
+    best = df[['score1', 'score2']].max(axis=1)
+    return best
+
+def apply_best(df):
+    best = df.apply(lambda r: max(r["score1"], r["score2"]), axis=1)
+    return best
+
+def loop_best(df):
+    best_out = np.empty(len(df), dtype=np.int16)
+    for i, (s1, s2) in enumerate(df[['score1', 'score2']].itertuples(index=False, name=None)):
+        if s1 >= s2:
+            best_out[i] = s1
+        else:
+            best_out[i] = s2
+    return pd.Series(best_out, index=df.index)
+
+print('vectorized:', timeit.timeit(lambda: vectorized_best(df), number=10)/10)
+print('apply:', timeit.timeit(lambda: apply_best(df), number=3)/3)
+print('loop:', timeit.timeit(lambda: loop_best(df), number=1)/1)
